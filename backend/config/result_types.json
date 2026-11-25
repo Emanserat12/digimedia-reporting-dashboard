@@ -1,0 +1,4 @@
+{
+  "_comment": "Map each custom conversion name, exactly as it appears in the Result type column, to a family: purchase, lead, traffic, engagement, awareness, video, messaging, app, conversion or other. Example: \"OrderConfirmed\": \"purchase\". Unmapped custom conversions are reported under 'other' with a data note.",
+  "custom_conversions": {"BookingConfirmed": "purchase"}
+}

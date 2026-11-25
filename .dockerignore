@@ -1,0 +1,22 @@
+# Whitelist: only what the image needs enters the build. The client exports, secrets and local
+# tooling in this folder are never copied into the image.
+*
+!Dockerfile
+!frontend
+!backend
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.idea
+**/.env
+**/.env.*
+**/*.xlsx
+**/*.xls
+**/*.csv
+**/*.pdf
+backend/tests
+backend/Dockerfile
+backend/.dockerignore

@@ -1,0 +1,43 @@
+# The reporting API on your own server. Run from this folder: sudo docker compose up -d --build
+# See DEPLOYMENT.md.
+services:
+  api:
+    build: ../backend
+    image: digimediagrow-reports-api
+    restart: unless-stopped
+    # No network at all: nothing can reach the API over the network, and nothing inside it can
+    # reach out (no downloads, no data sent anywhere). nginx talks to it through a socket file in
+    # /run/digimediagrow-reports, a folder only the API's user and nginx can open
+    # (tmpfiles.conf creates it at every boot).
+    network_mode: none
+    volumes:
+      - /run/digimediagrow-reports:/run/api
+    command: ["uvicorn", "app.main:app", "--uds", "/run/api/api.sock", "--workers", "1", "--no-access-log", "--no-server-header"]
+    # Secrets and settings live on the server, outside git. Template: api.env.example
+    env_file: /etc/digimediagrow-reports/api.env
+    environment:
+      # Only nginx can open the socket, and it overwrites X-Forwarded-For with the visitor's
+      # address, so the API may trust that header for per-visitor limits.
+      FORWARDED_ALLOW_IPS: "*"
+    # Uploads are parsed in memory; the app writes nothing to disk.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 128
+    # `docker compose ps` shows "healthy" once the API answers on its socket.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s = socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect('/run/api/api.sock'); s.sendall(b'GET /api/health HTTP/1.0\\r\\nHost: api\\r\\n\\r\\n'); assert b' 200 ' in s.recv(64)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

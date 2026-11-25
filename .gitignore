@@ -1,0 +1,64 @@
+# ---- Secrets -------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Confidential client data (real Meta exports) -------------------------
+/*.xlsx
+/*.xls
+/*.csv
+/*.pdf
+/samples/
+/data/
+
+# ---- Python --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ---- Node / frontend -----------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# ---- Logs ----------------------------------------------------------------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ---- OS / editor ---------------------------------------------------------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.tmp
+*.swp
+.~lock.*#
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Design previews and screenshots (local only)
+.taste-skill/
+
+# Cloud Run settings for a real deployment (template: env.yaml.example)
+deploy/cloudrun/env.yaml
+
+# Documentation, specs and project notes stay on this computer, never on GitHub
+*.md
+*.md.txt

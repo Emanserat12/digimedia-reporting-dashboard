@@ -1,0 +1,24 @@
+# What `gcloud run deploy --source .` uploads to Google: only what the build needs. Check it before
+# every deploy with `gcloud meta list-files-for-upload` (DEPLOYMENT.md). The client exports,
+# secrets and local tooling in this folder never leave this computer.
+/*
+!/Dockerfile
+!/.dockerignore
+!/frontend/
+!/backend/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.env
+.env.*
+*.xlsx
+*.xls
+*.csv
+*.pdf
+/backend/tests/
+/backend/Dockerfile
+/backend/.dockerignore
