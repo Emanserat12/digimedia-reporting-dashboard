@@ -130,6 +130,11 @@ class TestTheGate:
         assert client.get(SESSION).status_code == 200
         assert client.post(LOGOUT).status_code == 204
 
+    def test_the_health_probe_answers_200_with_a_trailing_slash_too(self, hashes):
+        # Render probes /api/health/; a 401 or a redirect there fails the deploy.
+        response = make_client(hashes).get("/api/health/", follow_redirects=False)
+        assert response.status_code == 200 and response.json()["status"] == "ok"
+
     def test_the_dashboard_files_stay_public_so_the_sign_in_screen_can_load(self, hashes, tmp_path):
         (tmp_path / "index.html").write_text("<!doctype html><title>Dashboard</title>", encoding="utf-8")
         client = make_client(hashes, static_dir=str(tmp_path))

@@ -414,7 +414,7 @@ class SecurityHeadersMiddleware:
 NETLIFY_SIGNATURE_HEADER = b"x-nf-sign"
 NETLIFY_CLIENT_IP_HEADER = "x-nf-client-connection-ip"
 IAP_USER_HEADER = "x-goog-authenticated-user-email"
-_UNSIGNED_PATHS = frozenset({"/api/health"})
+_UNSIGNED_PATHS = frozenset({"/api/health", "/api/health/"})  # hosts differ on the trailing slash
 _CLOCK_SKEW_SECONDS = 30
 
 
@@ -471,7 +471,9 @@ class NetlifySignatureMiddleware:
 # --------------------------------------------------------------------------- Sign-in gate (S15)
 
 # Reachable without a session: the health probe, and the calls that make a session.
-_OPEN_API_PATHS = frozenset({"/api/health", "/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout"})
+_OPEN_API_PATHS = frozenset(
+    {"/api/health", "/api/health/", "/api/v1/auth/session", "/api/v1/auth/login", "/api/v1/auth/logout"}
+)
 
 
 class AuthMiddleware:

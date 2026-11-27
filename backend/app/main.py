@@ -65,7 +65,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(reporting.router)
 
+    # Both spellings answer 200 directly: Render's probe adds a trailing slash, and a redirect or
+    # a 401 there fails the deploy.
     @app.get("/api/health")
+    @app.get("/api/health/", include_in_schema=False)
     def health() -> dict[str, str | int]:
         return {"status": "ok", "schema_version": SCHEMA_VERSION}
 
