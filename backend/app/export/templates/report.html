@@ -1,0 +1,158 @@
+{#- The report page. Auto-escaped: every value below is data (client names, campaign names) and is
+    never trusted. No script, no remote resource, no link that leaves the page. -#}
+{%- macro back_to_top() -%}
+<div class="end"><a class="top" href="#top">&uarr; Back to top</a></div>
+{%- endmacro -%}
+
+{%- macro bars(block) -%}
+<section class="card" aria-label="{{ block.title }}">
+  <h3>{{ block.title }}</h3>
+  <p class="sub">{{ block.description }}</p>
+  {%- for bar in block.bars %}
+  <div class="row">
+    <div class="row-head">
+      <span class="name">{% if bar.swatch %}<i class="sw" style="background:{{ bar.color }}"></i>{% endif %}{{ bar.name }}</span>
+      <span class="val">{{ bar.value }}{% if bar.share %}<small>{{ bar.share }}</small>{% endif %}</span>
+    </div>
+    <div class="meter"><i style="width:{{ '%.1f' | format([bar.fraction * 100, 0.8] | max) }}%;background:{{ bar.color }}"></i></div>
+    {%- if bar.caption %}<div class="row-cap">{{ bar.caption }}</div>{% endif %}
+  </div>
+  {%- else %}
+  <p class="empty">{{ block.empty }}</p>
+  {%- endfor %}
+  {%- if block.foot %}<p class="fine">{{ block.foot }}</p>{% endif %}
+</section>
+{%- endmacro -%}
+
+{%- macro card(item) -%}
+<article class="card rowcard{% if item.is_total %} total{% endif %}">
+  <div class="rc-head">
+    <div class="rc-title">{{ item.title }}</div>
+    {%- if item.tag %}<span class="chipTag">{% if item.tag_color %}<i style="background:{{ item.tag_color }}"></i>{% endif %}{{ item.tag }}</span>{% endif %}
+  </div>
+  <p class="rc-sub">{{ item.subtitle }}</p>
+  <dl class="cells">
+    {%- for cell in item.cells %}
+    <div><dt>{{ cell.label }}</dt><dd>{{ cell.value }}</dd></div>
+    {%- endfor %}
+  </dl>
+</article>
+{%- endmacro -%}
+
+{%- macro cards(block) -%}
+<h3 class="blockhead" style="margin:22px 16px 0">{{ block.title }}</h3>
+<p class="sub" style="margin:2px 16px 0">{{ block.description }}</p>
+<div style="margin:0 16px">
+  {%- for item in block.cards %}{{ card(item) }}{% endfor %}
+  {%- if block.total %}{{ card(block.total) }}{% endif %}
+</div>
+{%- if block.foot %}<p class="note">{{ block.foot }}</p>{% endif %}
+{%- endmacro -%}
+
+{%- macro chart(block) -%}
+<section class="card" aria-label="{{ block.title }} trend">
+  <h3>{{ block.title }}</h3>
+  <p class="sub">{{ block.description }}</p>
+  {%- if block.chart %}
+  {%- set c = block.chart %}
+  <div class="chart">
+    <svg viewBox="0 0 {{ w }} {{ h }}" role="img" aria-label="{{ block.title }} over the reporting periods">
+      {%- for y, label in c.y_ticks %}
+      <line x1="{{ left }}" x2="{{ w }}" y1="{{ y }}" y2="{{ y }}" stroke="#EBEDEF" stroke-width="1"/>
+      <text x="{{ left - 6 }}" y="{{ y + 4 }}" text-anchor="end" font-size="11" fill="#5F6872">{{ label }}</text>
+      {%- endfor %}
+      <path d="{{ c.area }}" fill="#1496E8" fill-opacity=".1"/>
+      <path d="{{ c.line }}" fill="none" stroke="#1496E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="{{ c.last_x }}" cy="{{ c.last_y }}" r="3.5" fill="#1496E8" stroke="#fff" stroke-width="1.5"/>
+      {%- for x, label, anchor in c.x_ticks %}
+      <text x="{{ x }}" y="{{ h - 4 }}" text-anchor="{{ anchor }}" font-size="11" fill="#5F6872">{{ label }}</text>
+      {%- endfor %}
+    </svg>
+  </div>
+  {%- else %}
+  <p class="empty">{{ block.empty }}</p>
+  {%- endif %}
+</section>
+{%- endmacro -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width={{ width }}, initial-scale=1">
+<title>{{ s.title }}</title>
+<meta name="author" content="DigiMediaGrow">
+<style>
+@font-face { font-family: "Instrument Sans"; src: url("{{ font_uri }}") format("woff2"); font-weight: 400 700; font-style: normal; }
+{{ css | safe }}
+{{ page_css | safe }}
+</style>
+</head>
+<body id="top">
+<header class="mast">
+  <svg class="dots" viewBox="0 0 {{ width }} 200" width="{{ width }}" height="200" aria-hidden="true">
+    {%- for cx, cy, r, fill, opacity in dots %}<circle cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}" fill="{{ fill }}" fill-opacity="{{ opacity }}"/>{% endfor %}
+  </svg>
+  <div class="brandrow"><div class="brand"><img src="{{ logo_uri }}" alt="">DigiMediaGrow</div><div class="tag">Meta Ads performance report</div></div>
+  <h1>{{ s.client }}</h1>
+  <p class="meta">Meta Ads &middot; {{ s.period }} &middot; {{ s.detail }}</p>
+</header>
+
+{%- if s.figures %}
+{%- set lead = s.figures[0] %}
+<h2 class="sr" id="summary">Key figures</h2>
+<section class="card lead" aria-label="{{ lead.label }}">
+  <div class="k-label">{{ lead.label }}</div>
+  <div class="big">{{ lead.value }}</div>
+  <div class="k-foot">{{ lead.foot }}</div>
+</section>
+{%- endif %}
+
+<nav class="jump" aria-label="Jump to a section">
+  <span>Jump to</span>
+  {%- for section in s.sections %}<a class="chip" href="#{{ section.anchor }}">{{ section.nav_label }}</a>{% endfor %}
+  {%- if s.notes %}<a class="chip" href="#notes">Notes</a>{% endif %}
+</nav>
+
+{%- if s.figures %}
+<section class="kpis" aria-label="Key figures">
+  {%- for figure in s.figures[1:] %}
+  <div class="card kpi"><div class="k-label">{{ figure.label }}</div><div class="k-value">{{ figure.value }}</div><div class="k-foot">{{ figure.foot }}</div></div>
+  {%- endfor %}
+</section>
+{%- if s.figure_note %}<p class="note">{{ s.figure_note }}</p>{% endif %}
+{%- else %}
+<section class="card"><h3>No rows to report</h3><p class="empty">This export has no rows, so there is nothing to show.</p></section>
+{%- endif %}
+
+{%- for section in s.sections %}
+<h2 class="section" id="{{ section.anchor }}">{{ section.title }}</h2>
+{%- for block in section.blocks %}
+{%- if block.kind == "bars" %}{{ bars(block) }}
+{%- elif block.kind == "chart" %}{{ chart(block) }}
+{%- else %}{{ cards(block) }}
+{%- endif %}
+{%- endfor %}
+{{ back_to_top() }}
+{%- endfor %}
+
+{%- if s.notes %}
+<h2 class="section" id="notes">Data notes</h2>
+<section class="card notes" aria-label="Data notes">
+  <p class="sub">What the export is missing or where Meta's numbers disagree.</p>
+  <ul>{% for note in s.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+</section>
+{%- endif %}
+
+<footer class="close">
+  <div class="brand"><img src="{{ logo_uri }}" alt="">Prepared by DigiMediaGrow</div>
+  <p class="sub2">Meta Ads performance report</p>
+  <dl>
+    <div><dt>Client</dt><dd>{{ s.client }}</dd></div>
+    <div><dt>Period</dt><dd>{{ s.period }}</dd></div>
+    <div><dt>Prepared</dt><dd>{{ s.prepared }}</dd></div>
+  </dl>
+  <p class="conf">Confidential: prepared for {{ s.client }}</p>
+  <a class="top" href="#top">&uarr; Back to top</a>
+</footer>
+</body>
+</html>

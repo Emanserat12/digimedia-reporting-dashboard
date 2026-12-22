@@ -30,6 +30,7 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+!deploy/fail2ban/*.local
 .vite/
 
 # ---- Logs ----------------------------------------------------------------
@@ -53,8 +54,21 @@ $RECYCLE.BIN/
 .vscode/*
 !.vscode/extensions.json
 
+# Claude Code / desktop-app project folder: local launch commands (absolute paths) and
+# permission settings that may hold tokens. Never shared.
+.claude/
+
+# Design mockups and their generated PDFs (synthetic data, local only)
+/mockups/
+
 # Design previews and screenshots (local only)
 .taste-skill/
+
+# Tests stay on this computer: they never ship to a server or image (production installs
+# requirements.txt only). Run them locally; see CLAUDE.md.
+/backend/tests/
+/backend/pytest.ini
+/backend/requirements-dev.txt
 
 # Cloud Run settings for a real deployment (template: env.yaml.example)
 deploy/cloudrun/env.yaml

@@ -189,6 +189,9 @@ class DatasetInfo(BaseModel):
     reporting_end: str
     account_total: AccountTotal | None
     warnings: list[str]
+    # Whether this deployment can print the PDF; the dashboard shows its button only when true.
+    # Absent (an older API process) reads as false there, so the button stays hidden.
+    export_enabled: bool = True
 
 
 class ReportResponse(BaseModel):

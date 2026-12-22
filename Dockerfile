@@ -18,6 +18,13 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install -r requirements.txt
 
+# The PDF export prints with headless Chromium. Playwright installs the build that matches its
+# driver, plus the system libraries and fonts it needs (as root, into a shared folder).
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN playwright install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rX /ms-playwright
+
 COPY backend/app ./app
 COPY backend/config ./config
 COPY --from=dashboard /build/dist ./static
@@ -29,6 +36,9 @@ USER appuser
 # Production mode (API docs off), the dashboard served from /app/static, and no other site may
 # call the API. Deployment-specific settings come from --env-vars-file (deploy/cloudrun/).
 ENV DASH_ENVIRONMENT=production     DASH_STATIC_DIR=/app/static     DASH_CORS_ORIGINS=[]     PORT=8080
+# Chromium's own sandbox needs kernel features Cloud Run's sandbox does not offer, so it is off here:
+# the container is the boundary (non-root, scripting and network disabled for the page; SECURITY.md).
+ENV DASH_CHROMIUM_SANDBOX=false
 EXPOSE 8080
 
 # Exactly one worker: uploaded reports live in this process's memory.

@@ -59,6 +59,24 @@ class Settings(BaseSettings):
     upload_rate_limit_per_minute: int = Field(default=10, gt=0)
     query_rate_limit_per_minute: int = Field(default=180, gt=0)
 
+    # PDF export (app/export). The report is printed by a locked-down headless Chromium.
+    # Empty chromium_path = the browser Playwright installed (the Docker image sets its own).
+    chromium_path: str = ""
+    # False hides the Download PDF button and refuses the endpoint: for hosts too small to run a
+    # headless browser beside the in-memory reports (Render's free 512 MB plan).
+    export_enabled: bool = True
+    # Chromium's own sandbox needs kernel features some hosts lack (Cloud Run). Turn it off only
+    # there; the page is our own escaped markup with scripting and network disabled (SECURITY.md).
+    chromium_sandbox: bool = True
+    export_timeout_seconds: float = Field(default=45.0, gt=0)
+    export_max_concurrent: int = Field(default=1, gt=0)  # a Chromium is hundreds of MB
+    export_rate_limit_per_minute: int = Field(default=6, gt=0)
+    export_max_page_px: int = Field(default=19_000, gt=1000, le=19_200)  # PDF page-size ceiling
+    export_max_pages: int = Field(default=12, gt=0)
+    # Rows listed per table in the PDF; the total line always covers every row. Retried lower when
+    # the report would still be too long.
+    export_max_rows: int = Field(default=150, gt=0)
+
     meta_app_id: str = ""
     meta_app_secret: SecretStr = SecretStr("")
     meta_ad_account_id: str = ""

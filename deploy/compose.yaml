@@ -19,15 +19,16 @@ services:
       # Only nginx can open the socket, and it overwrites X-Forwarded-For with the visitor's
       # address, so the API may trust that header for per-visitor limits.
       FORWARDED_ALLOW_IPS: "*"
-    # Uploads are parsed in memory; the app writes nothing to disk.
+    # Uploads are parsed in memory; the app writes nothing to disk. The PDF export's headless
+    # browser keeps its scratch files in /tmp (memory-backed, gone when it closes).
     read_only: true
     tmpfs:
-      - /tmp:size=16m,noexec,nosuid,nodev
+      - /tmp:size=256m,noexec,nosuid,nodev
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 1g
+    mem_limit: 2g  # a PDF is printed by a headless browser (about 1 GB while it works)
     pids_limit: 128
     # `docker compose ps` shows "healthy" once the API answers on its socket.
     healthcheck:
