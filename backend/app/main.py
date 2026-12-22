@@ -11,6 +11,7 @@ from app.api.v1.schemas import SCHEMA_VERSION
 from app.core.auth import AuthService, SignInThrottle
 from app.core.config import Settings, get_settings
 from app.core.dataset_store import DatasetStore
+from app.export.pdf import ChromiumOptions, ChromiumPdfRenderer
 from app.core.security import (
     MULTIPART_OVERHEAD_BYTES,
     AuthMiddleware,
@@ -39,7 +40,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.rate_limiters = {
         "upload": SlidingWindowRateLimiter(settings.upload_rate_limit_per_minute, 60),
         "query": SlidingWindowRateLimiter(settings.query_rate_limit_per_minute, 60),
+        "export": SlidingWindowRateLimiter(settings.export_rate_limit_per_minute, 60),
     }
+    # Starts no browser until the first export. Tests replace this with a fake.
+    app.state.pdf_renderer = ChromiumPdfRenderer(
+        ChromiumOptions(
+            executable_path=settings.chromium_path,
+            sandbox=settings.chromium_sandbox,
+            timeout_seconds=settings.export_timeout_seconds,
+            max_concurrent=settings.export_max_concurrent,
+            max_page_px=settings.export_max_page_px,
+            max_pages=settings.export_max_pages,
+        )
+    )
 
     # Sign-in (S15) exists only when accounts are configured; otherwise the host is the gate.
     app.state.auth = AuthService(settings) if settings.sign_in_enabled else None
@@ -59,6 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
+        # Lets a dashboard on another address read the PDF's file name (client + period).
+        expose_headers=["Content-Disposition"],
     )
     app.add_middleware(SecurityHeadersMiddleware)
 

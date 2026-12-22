@@ -44,6 +44,8 @@ function hasCurrentSchema(data: unknown): boolean {
 
 client.interceptors.response.use(
   (response) => {
+    // A downloaded file has no schema_version to check; its type is checked where it is read.
+    if (response.config.responseType === 'blob') return response
     // An API process started before an update keeps serving the old shape; reading it would
     // crash the page. Fail loudly with the fix instead.
     if (!hasCurrentSchema(response.data)) {
@@ -58,17 +60,29 @@ client.interceptors.response.use(
     }
     return response
   },
-  (error: AxiosError<{ detail?: unknown }>) => {
+  async (error: AxiosError<{ detail?: unknown }>) => {
     if (axios.isCancel(error)) return Promise.reject(error)
     const status = error.response?.status ?? 0
     // The session ended (idle, signed out elsewhere, or the account was removed): back to sign-in.
     if (status === 401) announceSessionExpired()
     const message =
-      describeDetail(error.response?.data?.detail) ??
+      describeDetail(await errorDetail(error.response?.data)) ??
       (status === 0 ? 'The reporting service is unreachable. Check that the API is running.' : `Request failed (${status}).`)
     return Promise.reject(new ApiError(status, message))
   },
 )
+
+/** The ``detail`` of an error body; a download's error arrives as a Blob, so it is read as JSON first. */
+async function errorDetail(data: unknown): Promise<unknown> {
+  if (data instanceof Blob) {
+    try {
+      data = JSON.parse(await data.text())
+    } catch {
+      return null
+    }
+  }
+  return data && typeof data === 'object' && 'detail' in data ? (data as { detail?: unknown }).detail : null
+}
 
 function describeDetail(detail: unknown): string | null {
   if (typeof detail === 'string') return detail
@@ -127,6 +141,31 @@ export async function getReport(datasetId: string, query: ReportQuery, signal?: 
     signal,
   })
   return response.data
+}
+
+export interface PdfDownload {
+  blob: Blob
+  fileName: string
+}
+
+/** Names that come from the server are reduced to a safe file name before the browser sees them. */
+function safeFileName(header: unknown): string {
+  const match = typeof header === 'string' ? /filename="([^"]+)"/.exec(header) : null
+  const cleaned = (match?.[1] ?? '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+/, '')
+  return cleaned.toLowerCase().endsWith('.pdf') && cleaned.length > 4 ? cleaned : 'meta-ads-report.pdf'
+}
+
+/** The whole account as a PDF (the filters on screen are not sent: a client always gets the full report). */
+export async function downloadReportPdf(datasetId: string, signal?: AbortSignal): Promise<PdfDownload> {
+  const response = await client.post<Blob>(`/datasets/${encodeURIComponent(datasetId)}/export/pdf`, null, {
+    responseType: 'blob',
+    timeout: 120_000, // a long report is typeset on the server
+    signal,
+  })
+  if (response.data.type !== 'application/pdf') {
+    throw new ApiError(0, 'The report could not be prepared. Try again.')
+  }
+  return { blob: response.data, fileName: safeFileName(response.headers['content-disposition']) }
 }
 
 export function isAbort(error: unknown): boolean {

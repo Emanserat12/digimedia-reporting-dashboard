@@ -17,7 +17,8 @@ import { useDashboardState } from '@/hooks/useDashboardState'
 import { useReportData } from '@/hooks/useReportData'
 import { createFormatters, formatPeriod } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { DEV_BUILD, OUTDATED_API } from '@/services/api'
+import { saveBlob } from '@/lib/download'
+import { ApiError, DEV_BUILD, OUTDATED_API, downloadReportPdf } from '@/services/api'
 import type { DatasetInfo, UploadResponse } from '@/types/report'
 
 const FILE_NAME_KEY = 'dashboard:file-names'
@@ -46,6 +47,8 @@ function App({ account = null }: { account?: Account | null }) {
   const { state, query, update, resetFilters, hasFilters, emptyFilters } = useDashboardState()
   const { dataset, report, error, isFetching, seed } = useReportData(state.datasetId, query)
   const [notice, setNotice] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (error?.status === 410) {
@@ -68,6 +71,22 @@ function App({ account = null }: { account?: Account | null }) {
     [seed, update],
   )
 
+  // One PDF at a time; always the full account, whatever filters are on screen.
+  const downloadPdf = useCallback(async () => {
+    if (!state.datasetId || downloading) return
+    setDownloading(true)
+    setDownloadError(null)
+    try {
+      const { blob, fileName } = await downloadReportPdf(state.datasetId)
+      saveBlob(blob, fileName)
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 410) return // the expiry notice is handled with the report itself
+      setDownloadError(caught instanceof ApiError ? caught.message : 'The PDF could not be downloaded. Try again.')
+    } finally {
+      setDownloading(false)
+    }
+  }, [state.datasetId, downloading])
+
   const goToUpload = useCallback(() => update({ datasetId: null, ...emptyFilters }), [update, emptyFilters])
   const sync: SyncState = !state.datasetId ? 'idle' : error ? 'error' : isFetching || !report ? 'syncing' : 'synced'
 
@@ -75,7 +94,7 @@ function App({ account = null }: { account?: Account | null }) {
 
   return (
     <div className="min-h-screen">
-      <AppBar dataset={dataset} sync={sync} busy={isFetching && Boolean(report)} account={account} onNewUpload={goToUpload} />
+      <AppBar dataset={dataset} sync={sync} busy={isFetching && Boolean(report)} account={account} onNewUpload={goToUpload} onDownload={report && dataset?.export_enabled === true ? downloadPdf : undefined} downloading={downloading} />
 
       <ErrorBoundary onReset={goToUpload}>
         {!state.datasetId ? (
@@ -117,6 +136,7 @@ function App({ account = null }: { account?: Account | null }) {
                 reduced motion removes the entrance transform that used to lift it. */}
             <main className={cn(frame, 'relative -mt-20 space-y-6 pb-20')}>
               {error && error.status !== 410 && <InlineError message={error.message} onReset={resetFilters} />}
+              {downloadError && <InlineError message={downloadError} action="Dismiss" onReset={() => setDownloadError(null)} />}
 
               {/* Content stays fully opaque while a view loads (a fade let the ink masthead show
                   through the overlapping band); progress is the line under the app bar. */}
@@ -147,12 +167,12 @@ function App({ account = null }: { account?: Account | null }) {
   )
 }
 
-function InlineError({ message, onReset }: { message: string; onReset: () => void }) {
+function InlineError({ message, onReset, action = 'Reset filters' }: { message: string; onReset: () => void; action?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/25 bg-card px-4 py-3 text-sm" role="alert">
       <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
       <span className="min-w-0 flex-1 text-secondary-foreground">{message}</span>
-      <Button size="sm" variant="outline" onClick={onReset}>Reset filters</Button>
+      <Button size="sm" variant="outline" onClick={onReset}>{action}</Button>
     </div>
   )
 }

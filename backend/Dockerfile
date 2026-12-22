@@ -10,6 +10,13 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# The PDF export prints with headless Chromium: Playwright installs the build matching its driver
+# (plus system libraries and fonts) as root, into a folder the non-root user can read.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN playwright install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rX /ms-playwright
+
 COPY app ./app
 COPY config ./config
 
@@ -19,7 +26,11 @@ USER appuser
 
 # Interactive API docs off; everything else comes from DASH_* environment variables at deploy time.
 ENV DASH_ENVIRONMENT=production \
-    PORT=8080
+    PORT=8080 \
+    DASH_CHROMIUM_SANDBOX=false
+# Chromium's own sandbox needs privileges this container does not (and should not) have; the
+# container is the boundary instead: non-root, no capabilities, scripting and network off for the
+# printed page (SECURITY.md).
 EXPOSE 8080
 
 # Exactly one worker: uploaded reports live in this process's memory, so a second worker would

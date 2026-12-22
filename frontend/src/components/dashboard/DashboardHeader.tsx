@@ -1,4 +1,4 @@
-import { CircleUser, LogOut, Upload } from 'lucide-react'
+import { CircleUser, FileDown, LoaderCircle, LogOut, Upload } from 'lucide-react'
 
 import logo from '@/assets/digimediagrow-logo.png'
 
@@ -31,6 +31,9 @@ interface AppBarProps {
   busy?: boolean
   account?: Account | null
   onNewUpload: () => void
+  /** Downloads the full-account PDF; the button shows only where a report is loaded. */
+  onDownload?: () => void
+  downloading?: boolean
 }
 
 /** The brand mark shared by the app bar and the sign-in screen. */
@@ -46,7 +49,7 @@ export function Wordmark() {
 }
 
 /** Sits on the masthead field: wordmark, status, data notes, one action. */
-export function AppBar({ dataset, sync, busy = false, account = null, onNewUpload }: AppBarProps) {
+export function AppBar({ dataset, sync, busy = false, account = null, onNewUpload, onDownload, downloading = false }: AppBarProps) {
   return (
     <header className="dark sticky top-0 z-30 border-b bg-masthead text-foreground">
       <div
@@ -73,6 +76,12 @@ export function AppBar({ dataset, sync, busy = false, account = null, onNewUploa
             {SYNC_LABEL[sync]}
           </span>
           {dataset && <DataNotesButton dataset={dataset} />}
+          {dataset && onDownload && (
+            <Button variant="outline" onClick={onDownload} disabled={downloading} aria-busy={downloading} aria-label={downloading ? 'Preparing the PDF' : 'Download PDF report'}>
+              {downloading ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : <FileDown data-icon="inline-start" />}
+              <span className="hidden sm:inline">{downloading ? 'Preparing…' : 'Download PDF'}</span>
+            </Button>
+          )}
           {dataset && (
             <Button variant="outline" onClick={onNewUpload} aria-label="New upload">
               <Upload data-icon="inline-start" />

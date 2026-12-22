@@ -19,6 +19,11 @@ services:
       # The client's conversion names, e.g. {"BookingConfirmed":"purchase"}. {} when none.
       - key: DASH_CUSTOM_CONVERSIONS
         sync: false
+      # The PDF download needs about 1 GB while it prints; this plan has 512 MB, and running out
+      # would stop the only API process and lose every open report. On a paid plan with 2 GB, remove
+      # this line (or set it to true) to turn the download on.
+      - key: DASH_EXPORT_ENABLED
+        value: "false"
       # Render's proxy is the only way in, so its forwarded visitor address is the real one.
       - key: FORWARDED_ALLOW_IPS
         value: "*"

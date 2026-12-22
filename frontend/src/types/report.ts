@@ -163,6 +163,8 @@ export interface DatasetInfo {
   reporting_end: string
   account_total: AccountTotal | null
   warnings: string[]
+  /** False where the server cannot print PDFs (a small host); the download button stays hidden. */
+  export_enabled?: boolean
 }
 
 export interface ReportResponse {
