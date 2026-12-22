@@ -13,7 +13,10 @@ RUN pip install -r requirements.txt
 # The PDF export prints with headless Chromium: Playwright installs the build matching its driver
 # (plus system libraries and fonts) as root, into a folder the non-root user can read.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN playwright install --with-deps --only-shell chromium \
+# Playwright's own driver is a Node binary that needs libatomic, which the slim image lacks: it
+# must be present before `playwright install` can even start (and stays for the export at run time).
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && playwright install --with-deps --only-shell chromium \
     && rm -rf /var/lib/apt/lists/* \
     && chmod -R a+rX /ms-playwright
 
